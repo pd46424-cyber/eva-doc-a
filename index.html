@@ -1,0 +1,1839 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EduRate Pro — Plataforma de Evaluación Docente</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+  --p:#7C3AED;--p2:#9F5CF7;--p3:#5B21B6;
+  --o:#F97316;--o2:#FB923C;--o3:#EA580C;
+  --bg:#0F172A;--bg2:#1E293B;--bg3:#0D1321;
+  --card:#1A2744;--card2:#162035;
+  --white:#F8FAFC;--white2:#CBD5E1;--white3:#94A3B8;
+  --green:#10B981;--yellow:#F59E0B;--red:#EF4444;
+  --border:rgba(124,58,237,0.2);
+  --border2:rgba(249,115,22,0.2);
+  --glow:0 0 30px rgba(124,58,237,0.3);
+  --glow-o:0 0 30px rgba(249,115,22,0.3);
+  --r:14px;--r2:10px;
+  --trans:all 0.35s cubic-bezier(0.4,0,0.2,1);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--white);min-height:100vh;overflow-x:hidden;}
+h1,h2,h3,h4,.logo-text{font-family:'Syne',sans-serif;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--p);border-radius:99px;}
+
+/* ── LOADER ── */
+#loader{position:fixed;inset:0;background:var(--bg3);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;transition:opacity 0.6s;}
+#loader.hide{opacity:0;pointer-events:none;}
+.loader-ring{width:72px;height:72px;border:3px solid transparent;border-top:3px solid var(--p);border-right:3px solid var(--o);border-radius:50%;animation:spin 0.9s linear infinite;}
+.loader-ring2{width:52px;height:52px;border:3px solid transparent;border-bottom:3px solid var(--p2);border-left:3px solid var(--o2);border-radius:50%;animation:spin 1.4s linear infinite reverse;position:absolute;}
+.loader-wrap{position:relative;display:flex;align-items:center;justify-content:center;}
+.loader-dot{width:12px;height:12px;background:linear-gradient(135deg,var(--p),var(--o));border-radius:50%;animation:pulse-dot 1s ease-in-out infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@keyframes pulse-dot{0%,100%{transform:scale(1);opacity:1;}50%{transform:scale(1.4);opacity:0.6;}}
+
+/* ── LAYOUT ── */
+#app{display:flex;min-height:100vh;}
+#sidebar{width:260px;min-height:100vh;background:var(--card2);border-right:1px solid var(--border);display:flex;flex-direction:column;position:fixed;top:0;left:0;z-index:100;transition:var(--trans);}
+#sidebar.collapsed{width:72px;}
+#main{flex:1;margin-left:260px;transition:var(--trans);}
+#sidebar.collapsed ~ #main, #sidebar.collapsed + * + #main{margin-left:72px;}
+@media(max-width:768px){
+  #sidebar{transform:translateX(-260px);}
+  #sidebar.mobile-open{transform:translateX(0);}
+  #main{margin-left:0 !important;}
+}
+
+/* ── SIDEBAR ── */
+.sidebar-logo{padding:24px 20px;display:flex;align-items:center;gap:12px;border-bottom:1px solid var(--border);}
+.logo-icon{width:40px;height:40px;background:linear-gradient(135deg,var(--p),var(--o));border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.logo-text{font-size:18px;font-weight:800;background:linear-gradient(135deg,var(--white),var(--p2));-webkit-background-clip:text;-webkit-text-fill-color:transparent;white-space:nowrap;overflow:hidden;}
+.logo-sub{font-size:11px;color:var(--white3);font-weight:400;-webkit-text-fill-color:var(--white3);}
+
+.sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto;}
+.nav-section{font-size:10px;letter-spacing:1.5px;color:var(--white3);padding:12px 8px 6px;text-transform:uppercase;white-space:nowrap;overflow:hidden;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r2);cursor:pointer;transition:var(--trans);position:relative;color:var(--white2);margin-bottom:2px;white-space:nowrap;overflow:hidden;}
+.nav-item:hover{background:rgba(124,58,237,0.15);color:var(--white);}
+.nav-item.active{background:linear-gradient(135deg,rgba(124,58,237,0.3),rgba(249,115,22,0.15));color:var(--white);box-shadow:inset 3px 0 0 var(--p);}
+.nav-icon{font-size:20px;flex-shrink:0;width:24px;text-align:center;}
+.nav-label{font-size:14px;font-weight:500;}
+.nav-badge{margin-left:auto;background:var(--o);color:#fff;font-size:10px;font-weight:600;padding:2px 7px;border-radius:99px;flex-shrink:0;}
+
+.sidebar-footer{padding:16px 12px;border-top:1px solid var(--border);}
+.user-card{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r2);background:rgba(124,58,237,0.1);cursor:pointer;transition:var(--trans);}
+.user-card:hover{background:rgba(124,58,237,0.2);}
+.user-avatar{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--o));display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;}
+.user-info{overflow:hidden;}
+.user-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-role{font-size:11px;color:var(--white3);}
+
+.collapse-btn{position:absolute;right:-13px;top:50%;transform:translateY(-50%);width:26px;height:26px;background:var(--card2);border:1px solid var(--border);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:12px;transition:var(--trans);z-index:10;}
+.collapse-btn:hover{background:var(--p);color:#fff;}
+
+/* ── TOPBAR ── */
+#topbar{background:rgba(15,23,42,0.85);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);padding:0 28px;height:64px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.topbar-title{font-size:20px;font-weight:700;flex:1;}
+.topbar-search{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:99px;padding:8px 16px;flex:1;max-width:360px;}
+.topbar-search input{background:none;border:none;outline:none;color:var(--white);font-size:14px;width:100%;}
+.topbar-search input::placeholder{color:var(--white3);}
+.icon-btn{width:38px;height:38px;background:var(--card);border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:var(--trans);font-size:18px;position:relative;}
+.icon-btn:hover{background:rgba(124,58,237,0.2);border-color:var(--p);}
+.notif-dot{position:absolute;top:6px;right:6px;width:7px;height:7px;background:var(--o);border-radius:50%;border:2px solid var(--bg);}
+.hamburger{display:none;}
+@media(max-width:768px){.hamburger{display:flex;}}
+
+/* ── PAGE ── */
+.page{display:none;padding:28px;animation:fadeIn 0.35s ease;}
+.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:24px;transition:var(--trans);}
+.card:hover{border-color:rgba(124,58,237,0.4);transform:translateY(-2px);}
+.card-glow{box-shadow:var(--glow);}
+.card-orange{border-color:var(--border2);}
+.card-orange:hover{border-color:rgba(249,115,22,0.5);}
+
+/* ── STAT CARDS ── */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;position:relative;overflow:hidden;transition:var(--trans);}
+.stat-card::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;border-radius:50%;opacity:0.08;transform:translate(20px,-20px);}
+.stat-card.purple::before{background:var(--p);}
+.stat-card.orange::before{background:var(--o);}
+.stat-card.green::before{background:var(--green);}
+.stat-card.red::before{background:var(--red);}
+.stat-card:hover{transform:translateY(-3px);box-shadow:var(--glow);}
+.stat-icon{font-size:28px;margin-bottom:12px;}
+.stat-value{font-size:32px;font-weight:800;font-family:'Syne',sans-serif;line-height:1;}
+.stat-label{font-size:13px;color:var(--white3);margin-top:6px;}
+.stat-trend{font-size:12px;margin-top:8px;display:flex;align-items:center;gap:4px;}
+.trend-up{color:var(--green);}
+.trend-down{color:var(--red);}
+
+/* ── GRIDS ── */
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;}
+@media(max-width:1100px){.grid-2{grid-template-columns:1fr;}.grid-3{grid-template-columns:1fr 1fr;}}
+@media(max-width:640px){.grid-3{grid-template-columns:1fr;}}
+
+/* ── SECTION HEADER ── */
+.section-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;}
+.section-title{font-size:18px;font-weight:700;}
+.section-sub{font-size:13px;color:var(--white3);margin-top:2px;}
+
+/* ── BUTTONS ── */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 20px;border-radius:var(--r2);font-size:14px;font-weight:600;cursor:pointer;border:none;transition:var(--trans);font-family:'DM Sans',sans-serif;}
+.btn-primary{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;box-shadow:0 4px 15px rgba(124,58,237,0.4);}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(124,58,237,0.5);}
+.btn-orange{background:linear-gradient(135deg,var(--o),var(--o2));color:#fff;box-shadow:0 4px 15px rgba(249,115,22,0.4);}
+.btn-orange:hover{transform:translateY(-2px);box-shadow:0 6px 25px rgba(249,115,22,0.5);}
+.btn-ghost{background:rgba(124,58,237,0.1);color:var(--p2);border:1px solid var(--border);}
+.btn-ghost:hover{background:rgba(124,58,237,0.2);}
+.btn-sm{padding:7px 14px;font-size:13px;}
+.btn-danger{background:rgba(239,68,68,0.15);color:var(--red);border:1px solid rgba(239,68,68,0.3);}
+.btn-danger:hover{background:rgba(239,68,68,0.25);}
+.btn-success{background:rgba(16,185,129,0.15);color:var(--green);border:1px solid rgba(16,185,129,0.3);}
+.btn-success:hover{background:rgba(16,185,129,0.25);}
+
+/* ── BADGE / SEMÁFORO ── */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;}
+.badge-excellent{background:rgba(249,115,22,0.15);color:var(--o);}
+.badge-good{background:rgba(124,58,237,0.15);color:var(--p2);}
+.badge-regular{background:rgba(245,158,11,0.15);color:var(--yellow);}
+.badge-low{background:rgba(239,68,68,0.15);color:var(--red);}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block;}
+.dot-excellent{background:var(--o);}
+.dot-good{background:var(--p2);}
+.dot-regular{background:var(--yellow);}
+.dot-low{background:var(--red);}
+
+/* ── TABLE ── */
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;}
+thead th{padding:12px 16px;font-size:12px;font-weight:600;color:var(--white3);text-transform:uppercase;letter-spacing:0.8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap;}
+tbody tr{border-bottom:1px solid rgba(124,58,237,0.08);transition:var(--trans);}
+tbody tr:hover{background:rgba(124,58,237,0.07);}
+tbody td{padding:14px 16px;font-size:14px;}
+
+/* ── AVATAR ── */
+.avatar{width:38px;height:38px;border-radius:50%;object-fit:cover;border:2px solid var(--border);}
+.avatar-placeholder{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;flex-shrink:0;}
+
+/* ── PROGRESS BAR ── */
+.progress-bar{height:8px;background:rgba(124,58,237,0.15);border-radius:99px;overflow:hidden;}
+.progress-fill{height:100%;border-radius:99px;transition:width 1s ease;}
+
+/* ── CHART CONTAINER ── */
+.chart-container{position:relative;height:260px;}
+
+/* ── RANKING ── */
+.rank-item{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid rgba(124,58,237,0.08);}
+.rank-item:last-child{border-bottom:none;}
+.rank-num{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.rank-1{background:linear-gradient(135deg,#FFD700,#FFA500);color:#000;}
+.rank-2{background:linear-gradient(135deg,#C0C0C0,#A0A0A0);color:#000;}
+.rank-3{background:linear-gradient(135deg,#CD7F32,#A0522D);color:#fff;}
+.rank-n{background:var(--card2);color:var(--white3);}
+.rank-info{flex:1;}
+.rank-name{font-size:14px;font-weight:600;}
+.rank-meta{font-size:12px;color:var(--white3);}
+.rank-score{font-size:18px;font-weight:800;font-family:'Syne',sans-serif;color:var(--p2);}
+
+/* ── FORM ELEMENTS ── */
+.form-group{margin-bottom:20px;}
+.form-label{font-size:13px;font-weight:600;color:var(--white2);margin-bottom:8px;display:block;}
+.form-input{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:var(--r2);padding:11px 16px;color:var(--white);font-size:14px;outline:none;transition:var(--trans);font-family:'DM Sans',sans-serif;}
+.form-input:focus{border-color:var(--p);box-shadow:0 0 0 3px rgba(124,58,237,0.15);}
+.form-input::placeholder{color:var(--white3);}
+.form-select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394A3B8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+@media(max-width:640px){.form-row{grid-template-columns:1fr;}}
+.form-check{display:flex;align-items:center;gap:10px;cursor:pointer;}
+.form-check input{accent-color:var(--p);}
+.star-rating{display:flex;gap:8px;}
+.star{font-size:28px;cursor:pointer;transition:var(--trans);filter:grayscale(1);}
+.star.active,.star:hover{filter:none;}
+
+/* ── MODAL ── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(6px);z-index:500;display:none;align-items:center;justify-content:center;padding:20px;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--card2);border:1px solid var(--border);border-radius:var(--r);padding:28px;width:100%;max-width:560px;max-height:90vh;overflow-y:auto;animation:slideUp 0.3s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.modal-title{font-size:18px;font-weight:700;}
+.modal-close{width:32px;height:32px;background:rgba(239,68,68,0.1);border:none;border-radius:8px;cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:18px;color:var(--red);transition:var(--trans);}
+.modal-close:hover{background:rgba(239,68,68,0.2);}
+
+/* ── TOAST ── */
+#toast-container{position:fixed;bottom:28px;right:28px;z-index:9000;display:flex;flex-direction:column;gap:10px;}
+.toast{background:var(--card);border:1px solid var(--border);border-radius:var(--r2);padding:14px 18px;font-size:14px;display:flex;align-items:center;gap:10px;animation:toastIn 0.3s ease;min-width:280px;box-shadow:var(--glow);}
+.toast-success{border-color:rgba(16,185,129,0.4);}
+.toast-error{border-color:rgba(239,68,68,0.4);}
+.toast-info{border-color:var(--border);}
+@keyframes toastIn{from{opacity:0;transform:translateX(20px);}to{opacity:1;transform:translateX(0);}}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:4px;background:var(--card2);padding:4px;border-radius:var(--r2);margin-bottom:20px;overflow-x:auto;}
+.tab{padding:8px 18px;border-radius:8px;font-size:14px;font-weight:500;cursor:pointer;transition:var(--trans);color:var(--white3);white-space:nowrap;}
+.tab.active{background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;}
+.tab:hover:not(.active){color:var(--white);}
+
+/* ── EVALUATION FORM ── */
+.eval-question{background:var(--card2);border:1px solid var(--border);border-radius:var(--r2);padding:20px;margin-bottom:16px;}
+.eval-question-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;}
+.eval-question-num{width:28px;height:28px;background:linear-gradient(135deg,var(--p),var(--o));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;}
+.scale-10{display:flex;gap:6px;flex-wrap:wrap;}
+.scale-btn{width:40px;height:40px;border-radius:8px;background:rgba(124,58,237,0.1);border:1px solid var(--border);color:var(--white2);font-size:14px;font-weight:600;cursor:pointer;transition:var(--trans);font-family:'DM Sans',sans-serif;}
+.scale-btn:hover,.scale-btn.selected{background:linear-gradient(135deg,var(--p),var(--o));border-color:transparent;color:#fff;transform:scale(1.05);}
+.form-textarea{resize:vertical;min-height:90px;}
+
+/* ── LOGIN PAGE ── */
+#login-page{position:fixed;inset:0;background:var(--bg3);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;}
+.login-bg{position:absolute;inset:0;overflow:hidden;}
+.login-blob{position:absolute;border-radius:50%;filter:blur(80px);opacity:0.12;}
+.login-blob1{width:500px;height:500px;background:var(--p);top:-100px;left:-100px;animation:float1 8s ease-in-out infinite;}
+.login-blob2{width:400px;height:400px;background:var(--o);bottom:-100px;right:-100px;animation:float2 10s ease-in-out infinite;}
+@keyframes float1{0%,100%{transform:translate(0,0);}50%{transform:translate(40px,30px);}}
+@keyframes float2{0%,100%{transform:translate(0,0);}50%{transform:translate(-30px,-40px);}}
+.login-card{background:rgba(26,39,68,0.9);border:1px solid var(--border);border-radius:24px;padding:40px;width:100%;max-width:420px;position:relative;z-index:1;backdrop-filter:blur(20px);}
+.login-logo{text-align:center;margin-bottom:32px;}
+.login-logo-icon{width:64px;height:64px;background:linear-gradient(135deg,var(--p),var(--o));border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:30px;margin:0 auto 14px;}
+.login-title{font-size:26px;font-weight:800;font-family:'Syne',sans-serif;}
+.login-sub{font-size:14px;color:var(--white3);margin-top:4px;}
+.role-selector{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;}
+.role-btn{padding:10px 8px;border-radius:10px;background:var(--card2);border:1px solid var(--border);color:var(--white3);font-size:13px;font-weight:500;cursor:pointer;transition:var(--trans);text-align:center;}
+.role-btn.active{border-color:var(--p);background:rgba(124,58,237,0.2);color:var(--white);}
+
+/* ── TEACHER CARD ── */
+.teacher-card{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:20px;transition:var(--trans);cursor:pointer;}
+.teacher-card:hover{border-color:rgba(124,58,237,0.5);transform:translateY(-3px);box-shadow:var(--glow);}
+.teacher-header{display:flex;align-items:center;gap:14px;margin-bottom:16px;}
+.teacher-info{flex:1;}
+.teacher-name{font-size:15px;font-weight:700;}
+.teacher-subject{font-size:13px;color:var(--white3);}
+
+/* ── TREND CHART ── */
+.mini-chart{height:48px;display:flex;align-items:flex-end;gap:4px;}
+.mini-bar{flex:1;border-radius:4px 4px 0 0;min-height:4px;transition:height 0.5s ease;background:linear-gradient(to top,var(--p),var(--p2));}
+
+/* ── DRAG HANDLE ── */
+.drag-handle{cursor:grab;opacity:0.5;font-size:16px;}
+.drag-handle:active{cursor:grabbing;}
+
+/* ── SWITCH ── */
+.switch{position:relative;width:44px;height:24px;flex-shrink:0;}
+.switch input{opacity:0;width:0;height:0;}
+.switch-slider{position:absolute;inset:0;background:var(--card2);border:1px solid var(--border);border-radius:99px;cursor:pointer;transition:var(--trans);}
+.switch-slider:before{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;background:var(--white3);border-radius:50%;transition:var(--trans);}
+.switch input:checked + .switch-slider{background:var(--p);border-color:var(--p);}
+.switch input:checked + .switch-slider:before{transform:translateX(20px);background:#fff;}
+
+/* ── FILTER CHIPS ── */
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px;}
+.chip{padding:6px 14px;border-radius:99px;font-size:13px;font-weight:500;cursor:pointer;transition:var(--trans);background:var(--card2);border:1px solid var(--border);color:var(--white3);}
+.chip.active{background:rgba(124,58,237,0.2);border-color:var(--p);color:var(--p2);}
+.chip:hover{color:var(--white);}
+
+/* ── EMPTY STATE ── */
+.empty-state{text-align:center;padding:60px 20px;}
+.empty-icon{font-size:56px;margin-bottom:16px;opacity:0.5;}
+.empty-title{font-size:18px;font-weight:600;margin-bottom:8px;}
+.empty-text{font-size:14px;color:var(--white3);}
+
+/* ── RECOMMENDATION CARD ── */
+.rec-card{background:linear-gradient(135deg,rgba(124,58,237,0.15),rgba(249,115,22,0.08));border:1px solid var(--border);border-radius:var(--r2);padding:16px;display:flex;gap:12px;margin-bottom:12px;}
+.rec-icon{font-size:24px;flex-shrink:0;}
+.rec-text{font-size:14px;line-height:1.6;}
+.rec-title{font-weight:600;margin-bottom:4px;}
+
+/* ── GAUGES ── */
+.gauge-wrap{text-align:center;}
+.gauge-val{font-size:36px;font-weight:800;font-family:'Syne',sans-serif;background:linear-gradient(135deg,var(--p2),var(--o));-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.gauge-label{font-size:13px;color:var(--white3);}
+
+/* ── NEON EFFECTS ── */
+.neon-text{text-shadow:0 0 20px var(--p);}
+.neon-border{box-shadow:0 0 15px rgba(124,58,237,0.5),inset 0 0 15px rgba(124,58,237,0.05);}
+
+/* ── GRADIENT DIVIDER ── */
+.grad-line{height:1px;background:linear-gradient(90deg,transparent,var(--p),var(--o),transparent);margin:24px 0;}
+
+/* ── MOBILE OVERLAY ── */
+.mob-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:99;}
+.mob-overlay.show{display:block;}
+</style>
+</head>
+<body>
+
+<!-- LOADER -->
+<div id="loader">
+  <div class="loader-wrap">
+    <div class="loader-ring"></div>
+    <div class="loader-ring2"></div>
+    <div class="loader-dot"></div>
+  </div>
+  <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;background:linear-gradient(135deg,#F8FAFC,#7C3AED);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">EduRate Pro</div>
+  <div style="font-size:13px;color:#94A3B8;">Cargando plataforma...</div>
+</div>
+
+<!-- LOGIN PAGE -->
+<div id="login-page">
+  <div class="login-bg">
+    <div class="login-blob login-blob1"></div>
+    <div class="login-blob login-blob2"></div>
+  </div>
+  <div class="login-card">
+    <div class="login-logo">
+      <div class="login-logo-icon">🎓</div>
+      <div class="login-title">EduRate Pro</div>
+      <div class="login-sub">Plataforma de Evaluación Docente</div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Correo electrónico</label>
+      <input class="form-input" type="email" id="login-email" placeholder="usuario@institucion.edu" value="admin@edurate.com">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Contraseña</label>
+      <input class="form-input" type="password" id="login-pass" placeholder="••••••••" value="admin123">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Ingresar como</label>
+      <div class="role-selector">
+        <div class="role-btn active" onclick="selectRole(this,'Administrador')">👑 Administrador</div>
+        <div class="role-btn" onclick="selectRole(this,'Coordinador')">📋 Coordinador</div>
+        <div class="role-btn" onclick="selectRole(this,'Docente')">👨‍🏫 Docente</div>
+        <div class="role-btn" onclick="selectRole(this,'Alumno')">🎒 Alumno</div>
+      </div>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="doLogin()">
+      ⚡ Iniciar sesión
+    </button>
+    <div style="text-align:center;margin-top:16px;">
+      <a href="#" style="font-size:13px;color:var(--p2);" onclick="showToast('Se envió un enlace de recuperación a tu correo.','success')">¿Olvidaste tu contraseña?</a>
+    </div>
+    <div class="grad-line"></div>
+    <div style="font-size:12px;color:var(--white3);text-align:center;">Demo: admin@edurate.com / admin123</div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="app" style="display:none;">
+  <!-- SIDEBAR -->
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-icon">🎓</div>
+      <div>
+        <div class="logo-text">EduRate Pro</div>
+        <div class="logo-sub" style="-webkit-text-fill-color:var(--white3);">v2.0 Premium</div>
+      </div>
+    </div>
+    <div class="collapse-btn" onclick="toggleSidebar()" id="collapse-btn">◀</div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Principal</div>
+      <div class="nav-item active" onclick="navigate('dashboard',this)">
+        <span class="nav-icon">📊</span><span class="nav-label">Dashboard</span>
+      </div>
+      <div class="nav-item" onclick="navigate('teachers',this)">
+        <span class="nav-icon">👨‍🏫</span><span class="nav-label">Docentes</span><span class="nav-badge">12</span>
+      </div>
+      <div class="nav-item" onclick="navigate('evaluations',this)">
+        <span class="nav-icon">📝</span><span class="nav-label">Evaluaciones</span>
+      </div>
+      <div class="nav-item" onclick="navigate('new-eval',this)">
+        <span class="nav-icon">✏️</span><span class="nav-label">Nueva Evaluación</span>
+      </div>
+      <div class="nav-section">Análisis</div>
+      <div class="nav-item" onclick="navigate('reports',this)">
+        <span class="nav-icon">📈</span><span class="nav-label">Reportes</span>
+      </div>
+      <div class="nav-item" onclick="navigate('rankings',this)">
+        <span class="nav-icon">🏆</span><span class="nav-label">Ranking</span>
+      </div>
+      <div class="nav-item" onclick="navigate('trends',this)">
+        <span class="nav-icon">🔮</span><span class="nav-label">Tendencias</span>
+      </div>
+      <div class="nav-section">Sistema</div>
+      <div class="nav-item" onclick="navigate('settings',this)">
+        <span class="nav-icon">⚙️</span><span class="nav-label">Configuración</span>
+      </div>
+      <div class="nav-item" onclick="navigate('sheets',this)">
+        <span class="nav-icon">📄</span><span class="nav-label">Google Sheets</span>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card" onclick="navigate('profile',document.querySelector('.nav-item.active'))">
+        <div class="user-avatar" id="sidebar-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="sidebar-name">Administrador</div>
+          <div class="user-role" id="sidebar-role">Administrador</div>
+        </div>
+        <span style="font-size:16px;color:var(--white3);">⚙</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- MOB OVERLAY -->
+  <div class="mob-overlay" id="mob-overlay" onclick="closeMobileSidebar()"></div>
+
+  <!-- MAIN CONTENT -->
+  <div id="main">
+    <!-- TOPBAR -->
+    <div id="topbar">
+      <button class="icon-btn hamburger" onclick="openMobileSidebar()">☰</button>
+      <div class="topbar-title" id="page-title">Dashboard</div>
+      <div class="topbar-search">
+        <span>🔍</span>
+        <input type="text" placeholder="Buscar docente, materia, grupo..." oninput="globalSearch(this.value)">
+      </div>
+      <div class="icon-btn" onclick="showToast('Sin nuevas notificaciones','info')" style="position:relative;">
+        🔔<div class="notif-dot"></div>
+      </div>
+      <div class="icon-btn" onclick="toggleDark()">🌙</div>
+      <button class="btn btn-orange btn-sm" onclick="exportReport()">⬇ Exportar</button>
+    </div>
+
+    <!-- ── DASHBOARD ── -->
+    <div id="page-dashboard" class="page active">
+      <div class="stats-grid">
+        <div class="stat-card purple" onclick="navigate('teachers',document.querySelectorAll('.nav-item')[1])" style="cursor:pointer;">
+          <div class="stat-icon">👨‍🏫</div>
+          <div class="stat-value" style="color:var(--p2);">24</div>
+          <div class="stat-label">Docentes activos</div>
+          <div class="stat-trend trend-up">▲ 3 nuevos este mes</div>
+        </div>
+        <div class="stat-card orange" onclick="navigate('evaluations',document.querySelectorAll('.nav-item')[2])" style="cursor:pointer;">
+          <div class="stat-icon">📝</div>
+          <div class="stat-value" style="color:var(--o);">187</div>
+          <div class="stat-label">Evaluaciones totales</div>
+          <div class="stat-trend trend-up">▲ 23 esta semana</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-icon">⭐</div>
+          <div class="stat-value" style="color:var(--green);">8.4</div>
+          <div class="stat-label">Promedio general</div>
+          <div class="stat-trend trend-up">▲ 0.3 vs mes anterior</div>
+        </div>
+        <div class="stat-card red">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-value" style="color:var(--red);">3</div>
+          <div class="stat-label">Requieren atención</div>
+          <div class="stat-trend trend-down">▼ calificación &lt; 6</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="section-header">
+            <div><div class="section-title">Rendimiento por mes</div><div class="section-sub">Promedio general 2024</div></div>
+            <span class="badge badge-good">● En línea</span>
+          </div>
+          <div class="chart-container"><canvas id="lineChart"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="section-header">
+            <div><div class="section-title">Distribución por semáforo</div><div class="section-sub">Estado actual del plantel</div></div>
+          </div>
+          <div class="chart-container"><canvas id="doughnutChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="section-header">
+            <div><div class="section-title">🏆 Top 5 Docentes</div></div>
+            <button class="btn btn-ghost btn-sm" onclick="navigate('rankings',document.querySelectorAll('.nav-item')[6])">Ver todos</button>
+          </div>
+          <div id="top-ranking"></div>
+        </div>
+        <div class="card">
+          <div class="section-header">
+            <div><div class="section-title">💡 Recomendaciones IA</div></div>
+            <span class="badge badge-excellent">Auto</span>
+          </div>
+          <div id="recommendations"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── DOCENTES ── -->
+    <div id="page-teachers" class="page">
+      <div class="section-header">
+        <div><div class="section-title">Gestión de Docentes</div><div class="section-sub">Registra, edita y administra el personal docente</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-teacher')">+ Nuevo Docente</button>
+      </div>
+      <div class="chips" id="teacher-filter-chips">
+        <div class="chip active" onclick="filterTeachers('todos',this)">Todos (24)</div>
+        <div class="chip" onclick="filterTeachers('activo',this)">✅ Activos (21)</div>
+        <div class="chip" onclick="filterTeachers('inactivo',this)">⏸ Inactivos (3)</div>
+        <div class="chip" onclick="filterTeachers('excelente',this)">🟠 Excelentes</div>
+        <div class="chip" onclick="filterTeachers('bajo',this)">🔴 Bajo desempeño</div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Docente</th><th>Materia</th><th>Grupo</th><th>Semestre</th>
+                <th>Promedio</th><th>Estado</th><th>Semáforo</th><th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="teachers-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EVALUACIONES ── -->
+    <div id="page-evaluations" class="page">
+      <div class="section-header">
+        <div><div class="section-title">Historial de Evaluaciones</div><div class="section-sub">Todas las evaluaciones registradas</div></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost btn-sm" onclick="exportCSV()">📊 CSV</button>
+          <button class="btn btn-ghost btn-sm" onclick="exportExcel()">📗 Excel</button>
+          <button class="btn btn-primary btn-sm" onclick="navigate('new-eval',document.querySelectorAll('.nav-item')[3])">+ Nueva</button>
+        </div>
+      </div>
+      <div class="chips">
+        <div class="chip active">Todas</div>
+        <div class="chip" onclick="this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));this.classList.add('active')">Este mes</div>
+        <div class="chip" onclick="this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));this.classList.add('active')">Anónimas</div>
+        <div class="chip" onclick="this.parentElement.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));this.classList.add('active')">Calificadas</div>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>ID</th><th>Docente</th><th>Materia</th><th>Grupo</th><th>Evaluador</th><th>Fecha</th><th>Prom.</th><th>Tipo</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="evals-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── NUEVA EVALUACIÓN ── -->
+    <div id="page-new-eval" class="page">
+      <div class="section-header">
+        <div><div class="section-title">✏️ Nueva Evaluación</div><div class="section-sub">Crea y personaliza la evaluación docente</div></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost btn-sm" onclick="addQuestion()">+ Pregunta</button>
+          <button class="btn btn-primary" onclick="submitEvaluation()">✅ Enviar Evaluación</button>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:16px;">Configuración de evaluación</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Docente *</label>
+              <select class="form-input form-select" id="eval-teacher">
+                <option value="">Seleccionar docente...</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Materia *</label>
+              <select class="form-input form-select" id="eval-subject">
+                <option>Matemáticas</option><option>Física</option><option>Química</option>
+                <option>Español</option><option>Historia</option><option>Programación</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Grupo</label>
+              <select class="form-input form-select" id="eval-group">
+                <option>1A</option><option>1B</option><option>2A</option><option>2B</option><option>3A</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Semestre</label>
+              <select class="form-input form-select">
+                <option>1° Semestre</option><option>2° Semestre</option><option>3° Semestre</option>
+                <option>4° Semestre</option><option>5° Semestre</option><option>6° Semestre</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-check">
+              <input type="checkbox" id="eval-anon" checked>
+              <span>🔒 Evaluación anónima</span>
+            </label>
+          </div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,rgba(124,58,237,0.1),rgba(249,115,22,0.05));">
+          <div style="font-size:15px;font-weight:700;margin-bottom:16px;">📊 Vista previa en tiempo real</div>
+          <div style="text-align:center;padding:20px;">
+            <div class="gauge-val" id="preview-score">0.0</div>
+            <div class="gauge-label">Promedio actual</div>
+          </div>
+          <div id="preview-bars"></div>
+          <div style="margin-top:16px;" id="preview-status"></div>
+        </div>
+      </div>
+      <div id="questions-container"></div>
+    </div>
+
+    <!-- ── REPORTES ── -->
+    <div id="page-reports" class="page">
+      <div class="section-header">
+        <div><div class="section-title">📈 Reportes y Análisis</div><div class="section-sub">Genera y exporta reportes detallados</div></div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-ghost btn-sm" onclick="exportExcel()">📗 Excel</button>
+          <button class="btn btn-primary btn-sm" onclick="exportReport()">📄 PDF</button>
+        </div>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchTab(this,'tab-general')">General</div>
+        <div class="tab" onclick="switchTab(this,'tab-comparativo')">Comparativo</div>
+        <div class="tab" onclick="switchTab(this,'tab-mensual')">Mensual</div>
+        <div class="tab" onclick="switchTab(this,'tab-materia')">Por Materia</div>
+      </div>
+      <div id="tab-general">
+        <div class="grid-3" style="margin-bottom:20px;">
+          <div class="card" style="text-align:center;">
+            <div class="gauge-val">8.4</div>
+            <div class="gauge-label">Promedio general</div>
+          </div>
+          <div class="card" style="text-align:center;">
+            <div class="gauge-val" style="color:var(--green);">87%</div>
+            <div class="gauge-label">Tasa de aprobación</div>
+          </div>
+          <div class="card" style="text-align:center;">
+            <div class="gauge-val" style="color:var(--o);">94%</div>
+            <div class="gauge-label">Participación alumnos</div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="section-title" style="margin-bottom:20px;">Rendimiento por departamento</div>
+          <div class="chart-container" style="height:300px;"><canvas id="barChart"></canvas></div>
+        </div>
+      </div>
+      <div id="tab-comparativo" style="display:none;">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:20px;">Comparativa entre docentes</div>
+          <div class="chart-container" style="height:320px;"><canvas id="radarChart"></canvas></div>
+        </div>
+      </div>
+      <div id="tab-mensual" style="display:none;">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:20px;">Evolución mensual 2024</div>
+          <div class="chart-container" style="height:300px;"><canvas id="areaChart"></canvas></div>
+        </div>
+      </div>
+      <div id="tab-materia" style="display:none;">
+        <div class="card">
+          <div class="section-title" style="margin-bottom:20px;">Promedio por materia</div>
+          <div id="subject-bars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── RANKING ── -->
+    <div id="page-rankings" class="page">
+      <div class="section-header">
+        <div><div class="section-title">🏆 Ranking Docentes</div><div class="section-sub">Clasificación por desempeño global</div></div>
+        <span class="badge badge-excellent">Actualizado hoy</span>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:4px;">⭐ Mejores docentes</div>
+          <div style="font-size:13px;color:var(--white3);margin-bottom:20px;">Top 10 por calificación promedio</div>
+          <div id="full-ranking"></div>
+        </div>
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:4px;">📊 Distribución de calificaciones</div>
+          <div style="font-size:13px;color:var(--white3);margin-bottom:20px;">Histograma de promedios</div>
+          <div class="chart-container"><canvas id="histChart"></canvas></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── TENDENCIAS ── -->
+    <div id="page-trends" class="page">
+      <div class="section-header">
+        <div><div class="section-title">🔮 Análisis de Tendencias</div><div class="section-sub">Predicciones e indicadores automáticos</div></div>
+      </div>
+      <div class="grid-3" style="margin-bottom:20px;">
+        <div class="card card-glow" style="background:linear-gradient(135deg,rgba(124,58,237,0.15),rgba(124,58,237,0.05));">
+          <div style="font-size:28px;margin-bottom:8px;">📈</div>
+          <div style="font-size:15px;font-weight:700;">Tendencia positiva</div>
+          <div style="font-size:13px;color:var(--white3);margin-top:4px;">El promedio general sube +0.3 por semestre</div>
+          <div style="font-size:24px;font-weight:800;font-family:'Syne',sans-serif;color:var(--green);margin-top:12px;">+3.8%</div>
+        </div>
+        <div class="card" style="background:linear-gradient(135deg,rgba(249,115,22,0.15),rgba(249,115,22,0.05));">
+          <div style="font-size:28px;margin-bottom:8px;">⚡</div>
+          <div style="font-size:15px;font-weight:700;">Materia crítica</div>
+          <div style="font-size:13px;color:var(--white3);margin-top:4px;">Matemáticas con menor calificación promedio</div>
+          <div style="font-size:24px;font-weight:800;font-family:'Syne',sans-serif;color:var(--o);margin-top:12px;">6.9/10</div>
+        </div>
+        <div class="card">
+          <div style="font-size:28px;margin-bottom:8px;">🎯</div>
+          <div style="font-size:15px;font-weight:700;">Meta institucional</div>
+          <div style="font-size:13px;color:var(--white3);margin-top:4px;">Progreso hacia promedio objetivo de 9.0</div>
+          <div style="font-size:24px;font-weight:800;font-family:'Syne',sans-serif;color:var(--p2);margin-top:12px;">93%</div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:20px;">
+        <div class="section-title" style="margin-bottom:20px;">Predicción próximos 6 meses</div>
+        <div class="chart-container" style="height:280px;"><canvas id="predChart"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="section-title" style="margin-bottom:16px;">🚨 Alertas automáticas</div>
+        <div id="alerts-container"></div>
+      </div>
+    </div>
+
+    <!-- ── CONFIGURACIÓN ── -->
+    <div id="page-settings" class="page">
+      <div class="section-title" style="margin-bottom:24px;">⚙️ Configuración del sistema</div>
+      <div class="grid-2">
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:20px;">Preferencias generales</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);">
+            <div><div style="font-size:14px;font-weight:500;">🔔 Notificaciones</div><div style="font-size:13px;color:var(--white3);">Alertas de bajo desempeño</div></div>
+            <label class="switch"><input type="checkbox" checked><span class="switch-slider"></span></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);">
+            <div><div style="font-size:14px;font-weight:500;">🔒 Evaluaciones anónimas</div><div style="font-size:13px;color:var(--white3);">Por defecto</div></div>
+            <label class="switch"><input type="checkbox" checked><span class="switch-slider"></span></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;border-bottom:1px solid var(--border);">
+            <div><div style="font-size:14px;font-weight:500;">🔊 Sonidos suaves</div><div style="font-size:13px;color:var(--white3);">Al guardar y notificaciones</div></div>
+            <label class="switch"><input type="checkbox"><span class="switch-slider"></span></label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:14px 0;">
+            <div><div style="font-size:14px;font-weight:500;">📊 Reportes automáticos</div><div style="font-size:13px;color:var(--white3);">Generación mensual automática</div></div>
+            <label class="switch"><input type="checkbox" checked><span class="switch-slider"></span></label>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:20px;">Criterios de semáforo</div>
+          <div style="margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <div class="dot dot-excellent"></div><span style="font-size:14px;">Excelente (naranja brillante)</span>
+            </div>
+            <input type="range" min="8" max="10" value="9" style="width:100%;" oninput="this.nextElementSibling.textContent=this.value+' - 10'">
+            <div style="font-size:13px;color:var(--white3);margin-top:4px;">9 - 10</div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <div class="dot dot-good"></div><span style="font-size:14px;">Bueno (morado claro)</span>
+            </div>
+            <input type="range" min="7" max="9" value="7" style="width:100%;">
+            <div style="font-size:13px;color:var(--white3);margin-top:4px;">7 - 8.9</div>
+          </div>
+          <div style="margin-bottom:16px;">
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <div class="dot dot-regular"></div><span style="font-size:14px;">Regular (amarillo)</span>
+            </div>
+            <div style="font-size:13px;color:var(--white3);">5 - 6.9</div>
+          </div>
+          <div>
+            <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+              <div class="dot dot-low"></div><span style="font-size:14px;">Bajo (rojo)</span>
+            </div>
+            <div style="font-size:13px;color:var(--white3);">0 - 4.9</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GOOGLE SHEETS ── -->
+    <div id="page-sheets" class="page">
+      <div class="section-header">
+        <div><div class="section-title">📄 Integración Google Sheets</div><div class="section-sub">Centraliza datos y genera reportes automáticos</div></div>
+        <button class="btn btn-primary" onclick="syncSheets()">🔄 Sincronizar ahora</button>
+      </div>
+      <div class="card" style="margin-bottom:20px;background:linear-gradient(135deg,rgba(16,185,129,0.1),rgba(16,185,129,0.03));">
+        <div style="display:flex;align-items:center;gap:14px;">
+          <div style="font-size:40px;">📊</div>
+          <div>
+            <div style="font-size:15px;font-weight:700;">Estado de conexión</div>
+            <div style="font-size:13px;color:var(--green);margin-top:4px;">● Conectado a Google Sheets API v4</div>
+            <div style="font-size:12px;color:var(--white3);margin-top:2px;">Última sincronización: hace 5 minutos</div>
+          </div>
+          <div style="margin-left:auto;text-align:right;">
+            <div style="font-size:24px;font-weight:800;color:var(--green);">✓</div>
+            <div style="font-size:12px;color:var(--white3);">Activo</div>
+          </div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:16px;">🔗 Configuración Apps Script</div>
+          <div class="form-group">
+            <label class="form-label">ID de Spreadsheet</label>
+            <input class="form-input" type="text" value="1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgVE2upms" placeholder="ID del Google Sheet...">
+          </div>
+          <div class="form-group">
+            <label class="form-label">URL del Web App (Apps Script)</label>
+            <input class="form-input" type="url" placeholder="https://script.google.com/macros/s/.../exec">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Clave API (opcional)</label>
+            <input class="form-input" type="password" placeholder="••••••••••••">
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="showToast('Configuración guardada exitosamente','success')">💾 Guardar configuración</button>
+        </div>
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:16px;">📋 Apps Script — Código</div>
+          <div style="background:var(--bg3);border-radius:8px;padding:16px;font-family:monospace;font-size:12px;color:#A5F3FC;overflow-x:auto;white-space:pre;max-height:260px;overflow-y:auto;">function doPost(e) {
+  var data = JSON.parse(e.postData.contents);
+  var ss = SpreadsheetApp.openById(
+    'TU_SPREADSHEET_ID');
+  var sheet = ss.getSheetByName('Evaluaciones')
+             || ss.insertSheet('Evaluaciones');
+  if(sheet.getLastRow()===0){
+    sheet.appendRow(['ID','Docente','Materia',
+      'Grupo','Fecha','Promedio','Tipo']);
+  }
+  sheet.appendRow([data.id, data.teacher,
+    data.subject, data.group, data.date,
+    data.score, data.type]);
+  generarReporteMensual(ss);
+  return ContentService
+    .createTextOutput(JSON.stringify({ok:true}))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function generarReporteMensual(ss) {
+  var hoy = new Date();
+  var mes = hoy.getMonth()+1;
+  var anio = hoy.getFullYear();
+  var nombre = 'Reporte '+mes+'/'+anio;
+  var rSheet = ss.getSheetByName(nombre);
+  if(!rSheet) rSheet = ss.insertSheet(nombre);
+  var evalSheet = ss.getSheetByName('Evaluaciones');
+  var data = evalSheet.getDataRange().getValues();
+  rSheet.clearContents();
+  rSheet.appendRow(['Reporte Mensual EduRate Pro']);
+  rSheet.appendRow(['Mes: '+mes+'/'+anio]);
+  rSheet.appendRow(['']);
+  rSheet.appendRow(['Docente','Promedio','Total']);
+  // ... lógica de agrupación
+}</div>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button class="btn btn-ghost btn-sm" style="flex:1;justify-content:center;" onclick="copyScript()">📋 Copiar código</button>
+            <button class="btn btn-success btn-sm" style="flex:1;justify-content:center;" onclick="showToast('Desplegando script...','info')">🚀 Desplegar</button>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:15px;font-weight:700;margin-bottom:16px;">📦 Hojas disponibles</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px;">
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:24px;margin-bottom:8px;">📋</div>
+            <div style="font-size:14px;font-weight:600;">Evaluaciones</div>
+            <div style="font-size:12px;color:var(--green);margin-top:4px;">● 187 registros</div>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:24px;margin-bottom:8px;">👨‍🏫</div>
+            <div style="font-size:14px;font-weight:600;">Docentes</div>
+            <div style="font-size:12px;color:var(--green);margin-top:4px;">● 24 registros</div>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:24px;margin-bottom:8px;">📊</div>
+            <div style="font-size:14px;font-weight:600;">Reporte Jun/2024</div>
+            <div style="font-size:12px;color:var(--o);margin-top:4px;">● Generado auto</div>
+          </div>
+          <div style="background:var(--card2);border:1px solid var(--border);border-radius:10px;padding:14px;text-align:center;">
+            <div style="font-size:24px;margin-bottom:8px;">📈</div>
+            <div style="font-size:14px;font-weight:600;">Tendencias</div>
+            <div style="font-size:12px;color:var(--green);margin-top:4px;">● Actualizado</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PERFIL ── -->
+    <div id="page-profile" class="page">
+      <div class="section-title" style="margin-bottom:24px;">👤 Mi Perfil</div>
+      <div class="grid-2">
+        <div class="card">
+          <div style="text-align:center;margin-bottom:24px;">
+            <div style="width:90px;height:90px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--o));display:flex;align-items:center;justify-content:center;font-size:36px;margin:0 auto 14px;border:3px solid var(--p);">👤</div>
+            <button class="btn btn-ghost btn-sm" onclick="showToast('Función de carga de foto próximamente','info')">📷 Cambiar foto</button>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nombre completo</label>
+            <input class="form-input" type="text" value="Administrador Principal">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Correo electrónico</label>
+            <input class="form-input" type="email" value="admin@edurate.com">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Institución</label>
+            <input class="form-input" type="text" value="Instituto Tecnológico Superior">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nueva contraseña</label>
+            <input class="form-input" type="password" placeholder="Dejar en blanco para mantener">
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="showToast('Perfil actualizado correctamente','success')">💾 Guardar cambios</button>
+        </div>
+        <div class="card">
+          <div style="font-size:15px;font-weight:700;margin-bottom:20px;">Mi actividad</div>
+          <div class="stat-card purple" style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div><div class="stat-label">Evaluaciones creadas</div><div class="stat-value" style="color:var(--p2);font-size:24px;">47</div></div>
+              <div style="font-size:32px;">📝</div>
+            </div>
+          </div>
+          <div class="stat-card orange" style="margin-bottom:12px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div><div class="stat-label">Docentes gestionados</div><div class="stat-value" style="color:var(--o);font-size:24px;">24</div></div>
+              <div style="font-size:32px;">👥</div>
+            </div>
+          </div>
+          <div class="stat-card green">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div><div class="stat-label">Reportes generados</div><div class="stat-value" style="color:var(--green);font-size:24px;">12</div></div>
+              <div style="font-size:32px;">📊</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- end #main -->
+</div><!-- end #app -->
+
+<!-- MODAL NUEVO DOCENTE -->
+<div class="modal-overlay" id="modal-teacher">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">👨‍🏫 Registrar Docente</div>
+      <button class="modal-close" onclick="closeModal('modal-teacher')">✕</button>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Nombre *</label>
+        <input class="form-input" type="text" id="t-nombre" placeholder="Nombre(s)">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Apellidos *</label>
+        <input class="form-input" type="text" id="t-apellido" placeholder="Apellido(s)">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Materia principal *</label>
+        <select class="form-input form-select" id="t-materia">
+          <option>Matemáticas</option><option>Física</option><option>Química</option>
+          <option>Español</option><option>Historia</option><option>Programación</option>
+          <option>Inglés</option><option>Biología</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Grupo</label>
+        <select class="form-input form-select" id="t-grupo">
+          <option>1A</option><option>1B</option><option>2A</option><option>2B</option><option>3A</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Correo</label>
+        <input class="form-input" type="email" id="t-email" placeholder="docente@inst.edu">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Teléfono</label>
+        <input class="form-input" type="tel" id="t-tel" placeholder="222-000-0000">
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Foto (URL o dejar vacío)</label>
+      <input class="form-input" type="url" id="t-foto" placeholder="https://...">
+    </div>
+    <div style="display:flex;gap:10px;margin-top:8px;">
+      <button class="btn btn-ghost" style="flex:1;justify-content:center;" onclick="closeModal('modal-teacher')">Cancelar</button>
+      <button class="btn btn-primary" style="flex:1;justify-content:center;" onclick="saveTeacher()">✅ Guardar docente</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL VER EVALUACIÓN -->
+<div class="modal-overlay" id="modal-view-eval">
+  <div class="modal" style="max-width:640px;">
+    <div class="modal-header">
+      <div class="modal-title">📊 Detalle de Evaluación</div>
+      <button class="modal-close" onclick="closeModal('modal-view-eval')">✕</button>
+    </div>
+    <div id="eval-detail-content"></div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toast-container"></div>
+
+<script>
+// ─────────────────────────────────────────
+//  DATA
+// ─────────────────────────────────────────
+const TEACHERS = [
+  {id:1,nombre:"Carlos",apellido:"Mendoza",materia:"Matemáticas",grupo:"2A",semestre:"3°",email:"c.mendoza@inst.edu",status:"activo",score:9.2,evals:18,foto:""},
+  {id:2,nombre:"Ana",apellido:"García",materia:"Física",grupo:"3A",semestre:"5°",email:"a.garcia@inst.edu",status:"activo",score:8.7,evals:22,foto:""},
+  {id:3,nombre:"Roberto",apellido:"Pérez",materia:"Química",grupo:"1B",semestre:"2°",email:"r.perez@inst.edu",status:"activo",score:7.4,evals:15,foto:""},
+  {id:4,nombre:"Laura",apellido:"Torres",materia:"Español",grupo:"2B",semestre:"4°",email:"l.torres@inst.edu",status:"activo",score:9.5,evals:20,foto:""},
+  {id:5,nombre:"Miguel",apellido:"Sánchez",materia:"Historia",grupo:"1A",semestre:"1°",email:"m.sanchez@inst.edu",status:"activo",score:8.1,evals:12,foto:""},
+  {id:6,nombre:"Sofía",apellido:"López",materia:"Programación",grupo:"3A",semestre:"6°",email:"s.lopez@inst.edu",status:"activo",score:9.8,evals:25,foto:""},
+  {id:7,nombre:"Javier",apellido:"Ruiz",materia:"Inglés",grupo:"2A",semestre:"3°",email:"j.ruiz@inst.edu",status:"inactivo",score:5.6,evals:8,foto:""},
+  {id:8,nombre:"Daniela",apellido:"Morales",materia:"Biología",grupo:"1B",semestre:"2°",email:"d.morales@inst.edu",status:"activo",score:8.9,evals:17,foto:""},
+];
+
+const EVALS = [
+  {id:"E001",teacher:"Carlos Mendoza",subject:"Matemáticas",group:"2A",evaluator:"Alumno A",date:"2024-06-01",score:9.0,type:"Anónima"},
+  {id:"E002",teacher:"Ana García",subject:"Física",group:"3A",evaluator:"Alumno B",date:"2024-06-02",score:8.5,type:"Anónima"},
+  {id:"E003",teacher:"Laura Torres",subject:"Español",group:"2B",evaluator:"Alumno C",date:"2024-06-03",score:9.5,type:"Anónima"},
+  {id:"E004",teacher:"Sofía López",subject:"Programación",group:"3A",evaluator:"Alumno D",date:"2024-06-04",score:9.8,type:"Pública"},
+  {id:"E005",teacher:"Javier Ruiz",subject:"Inglés",group:"2A",evaluator:"Alumno E",date:"2024-06-05",score:5.2,type:"Anónima"},
+  {id:"E006",teacher:"Miguel Sánchez",subject:"Historia",group:"1A",evaluator:"Coordinador",date:"2024-06-05",score:8.1,type:"Institucional"},
+];
+
+let currentRole = "Administrador";
+let charts = {};
+let questionCount = 0;
+let evalAnswers = {};
+
+// ─────────────────────────────────────────
+//  LOADER
+// ─────────────────────────────────────────
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    document.getElementById('loader').classList.add('hide');
+  }, 1800);
+});
+
+// ─────────────────────────────────────────
+//  AUTH
+// ─────────────────────────────────────────
+function selectRole(el, role) {
+  document.querySelectorAll('.role-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentRole = role;
+}
+
+function doLogin() {
+  const email = document.getElementById('login-email').value;
+  const pass = document.getElementById('login-pass').value;
+  if (!email || !pass) { showToast('Completa todos los campos', 'error'); return; }
+  document.getElementById('login-page').style.opacity = '0';
+  document.getElementById('login-page').style.transition = 'opacity 0.5s';
+  setTimeout(() => {
+    document.getElementById('login-page').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('sidebar-name').textContent = currentRole;
+    document.getElementById('sidebar-role').textContent = currentRole;
+    document.getElementById('sidebar-avatar').textContent = currentRole[0];
+    initApp();
+    showToast('¡Bienvenido a EduRate Pro!', 'success');
+  }, 500);
+}
+
+// ─────────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────────
+function navigate(page, navEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const el = document.getElementById('page-' + page);
+  if (el) el.classList.add('active');
+  if (navEl) navEl.classList.add('active');
+  const titles = {
+    dashboard:'Dashboard',teachers:'Docentes',evaluations:'Evaluaciones',
+    'new-eval':'Nueva Evaluación',reports:'Reportes',rankings:'Ranking',
+    trends:'Tendencias',settings:'Configuración',sheets:'Google Sheets',profile:'Mi Perfil'
+  };
+  document.getElementById('page-title').textContent = titles[page] || page;
+  if (window.innerWidth <= 768) closeMobileSidebar();
+  if (page === 'reports') setTimeout(initReportCharts, 100);
+  if (page === 'rankings') setTimeout(initRankingChart, 100);
+  if (page === 'trends') setTimeout(initTrendsCharts, 100);
+}
+
+function toggleSidebar() {
+  const sb = document.getElementById('sidebar');
+  sb.classList.toggle('collapsed');
+  document.getElementById('collapse-btn').textContent = sb.classList.contains('collapsed') ? '▶' : '◀';
+}
+function openMobileSidebar() {
+  document.getElementById('sidebar').classList.add('mobile-open');
+  document.getElementById('mob-overlay').classList.add('show');
+}
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.remove('mobile-open');
+  document.getElementById('mob-overlay').classList.remove('show');
+}
+
+// ─────────────────────────────────────────
+//  MODAL
+// ─────────────────────────────────────────
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ─────────────────────────────────────────
+//  TOAST
+// ─────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  const icons = { success:'✅', error:'❌', info:'ℹ️' };
+  const tc = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = `toast toast-${type}`;
+  t.innerHTML = `<span>${icons[type]}</span><span>${msg}</span>`;
+  tc.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; t.style.transform='translateX(20px)'; t.style.transition='0.3s'; setTimeout(()=>t.remove(),300); }, 3000);
+}
+
+// ─────────────────────────────────────────
+//  TABS
+// ─────────────────────────────────────────
+function switchTab(el, tabId) {
+  const tabs = el.closest('.tabs').nextElementSibling.parentElement;
+  el.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.querySelectorAll('#page-reports > [id^="tab-"]').forEach(t => t.style.display = 'none');
+  const target = document.getElementById(tabId);
+  if (target) { target.style.display = 'block'; setTimeout(initReportCharts, 100); }
+}
+
+// ─────────────────────────────────────────
+//  SEMÁFORO
+// ─────────────────────────────────────────
+function getSemaforo(score) {
+  if (score >= 9) return { cls:'badge-excellent', dot:'dot-excellent', label:'Excelente' };
+  if (score >= 7) return { cls:'badge-good', dot:'dot-good', label:'Bueno' };
+  if (score >= 5) return { cls:'badge-regular', dot:'dot-regular', label:'Regular' };
+  return { cls:'badge-low', dot:'dot-low', label:'Bajo' };
+}
+
+function initials(t) { return (t.nombre[0] + t.apellido[0]).toUpperCase(); }
+
+// ─────────────────────────────────────────
+//  TEACHERS TABLE
+// ─────────────────────────────────────────
+function renderTeachers(data) {
+  const tbody = document.getElementById('teachers-tbody');
+  tbody.innerHTML = data.map(t => {
+    const s = getSemaforo(t.score);
+    const av = t.foto ? `<img src="${t.foto}" class="avatar">` 
+      : `<div class="avatar-placeholder" style="background:linear-gradient(135deg,var(--p),var(--o));">${initials(t)}</div>`;
+    return `<tr>
+      <td><div style="display:flex;align-items:center;gap:10px;">${av}<div>
+        <div style="font-weight:600;">${t.nombre} ${t.apellido}</div>
+        <div style="font-size:12px;color:var(--white3);">${t.email}</div>
+      </div></div></td>
+      <td>${t.materia}</td>
+      <td><span class="badge badge-good">${t.grupo}</span></td>
+      <td>${t.semestre}</td>
+      <td><span style="font-size:16px;font-weight:700;font-family:'Syne',sans-serif;color:var(--p2);">${t.score}</span></td>
+      <td><span class="badge ${t.status==='activo'?'badge-good':'badge-low'}">${t.status==='activo'?'● Activo':'⏸ Inactivo'}</span></td>
+      <td><span class="badge ${s.cls}"><span class="dot ${s.dot}"></span>${s.label}</span></td>
+      <td>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-sm" onclick="viewTeacherHistory(${t.id})">👁</button>
+          <button class="btn btn-ghost btn-sm" onclick="editTeacher(${t.id})">✏</button>
+          <button class="btn ${t.status==='activo'?'btn-danger':'btn-success'} btn-sm" 
+            onclick="toggleTeacher(${t.id})">${t.status==='activo'?'⏸':'▶'}</button>
+          <button class="btn btn-danger btn-sm" onclick="deleteTeacher(${t.id})">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filterTeachers(filter, el) {
+  el.closest('.chips').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  let filtered = TEACHERS;
+  if (filter === 'activo') filtered = TEACHERS.filter(t => t.status === 'activo');
+  else if (filter === 'inactivo') filtered = TEACHERS.filter(t => t.status === 'inactivo');
+  else if (filter === 'excelente') filtered = TEACHERS.filter(t => t.score >= 9);
+  else if (filter === 'bajo') filtered = TEACHERS.filter(t => t.score < 6);
+  renderTeachers(filtered);
+}
+
+function saveTeacher() {
+  const nombre = document.getElementById('t-nombre').value;
+  const apellido = document.getElementById('t-apellido').value;
+  if (!nombre || !apellido) { showToast('Nombre y apellido son requeridos', 'error'); return; }
+  const newT = {
+    id: TEACHERS.length + 1,
+    nombre, apellido,
+    materia: document.getElementById('t-materia').value,
+    grupo: document.getElementById('t-grupo').value,
+    semestre: '1°',
+    email: document.getElementById('t-email').value,
+    status: 'activo',
+    score: 0,
+    evals: 0,
+    foto: document.getElementById('t-foto').value
+  };
+  TEACHERS.push(newT);
+  renderTeachers(TEACHERS);
+  closeModal('modal-teacher');
+  showToast(`Docente ${nombre} ${apellido} registrado`, 'success');
+  populateTeacherSelect();
+}
+
+function editTeacher(id) {
+  const t = TEACHERS.find(x => x.id === id);
+  if (!t) return;
+  document.getElementById('t-nombre').value = t.nombre;
+  document.getElementById('t-apellido').value = t.apellido;
+  openModal('modal-teacher');
+  showToast('Modo edición: modifica los datos y guarda', 'info');
+}
+
+function toggleTeacher(id) {
+  const t = TEACHERS.find(x => x.id === id);
+  if (!t) return;
+  t.status = t.status === 'activo' ? 'inactivo' : 'activo';
+  renderTeachers(TEACHERS);
+  showToast(`Docente ${t.status === 'activo' ? 'activado' : 'desactivado'}`, 'success');
+}
+
+function deleteTeacher(id) {
+  if (!confirm('¿Eliminar este docente? Esta acción no se puede deshacer.')) return;
+  const i = TEACHERS.findIndex(x => x.id === id);
+  if (i > -1) { TEACHERS.splice(i, 1); renderTeachers(TEACHERS); showToast('Docente eliminado', 'success'); }
+}
+
+function viewTeacherHistory(id) {
+  const t = TEACHERS.find(x => x.id === id);
+  if (!t) return;
+  const s = getSemaforo(t.score);
+  document.getElementById('eval-detail-content').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;">
+      <div class="avatar-placeholder" style="width:56px;height:56px;font-size:20px;background:linear-gradient(135deg,var(--p),var(--o));">${initials(t)}</div>
+      <div><div style="font-size:18px;font-weight:700;">${t.nombre} ${t.apellido}</div>
+      <div style="color:var(--white3);">${t.materia} — ${t.grupo} — ${t.semestre}</div>
+      <span class="badge ${s.cls}" style="margin-top:4px;">${s.label}: ${t.score}/10</span></div>
+    </div>
+    <div class="stats-grid" style="grid-template-columns:1fr 1fr 1fr;margin-bottom:20px;">
+      <div class="stat-card purple"><div class="stat-label">Evaluaciones</div><div class="stat-value" style="font-size:24px;color:var(--p2);">${t.evals}</div></div>
+      <div class="stat-card orange"><div class="stat-label">Promedio</div><div class="stat-value" style="font-size:24px;color:var(--o);">${t.score}</div></div>
+      <div class="stat-card green"><div class="stat-label">Estado</div><div class="stat-value" style="font-size:18px;color:var(--green);">${t.status}</div></div>
+    </div>
+    <div style="font-size:14px;color:var(--white3);">Historial de evaluaciones del docente registrado en el sistema.</div>`;
+  openModal('modal-view-eval');
+}
+
+// ─────────────────────────────────────────
+//  EVALUATIONS TABLE
+// ─────────────────────────────────────────
+function renderEvals(data) {
+  const tbody = document.getElementById('evals-tbody');
+  tbody.innerHTML = data.map(e => {
+    const s = getSemaforo(e.score);
+    return `<tr>
+      <td><span style="font-family:monospace;font-size:13px;color:var(--p2);">${e.id}</span></td>
+      <td style="font-weight:500;">${e.teacher}</td>
+      <td>${e.subject}</td>
+      <td><span class="badge badge-good">${e.group}</span></td>
+      <td style="color:var(--white3);font-size:13px;">${e.type==='Anónima'?'🔒 Anónimo':e.evaluator}</td>
+      <td style="color:var(--white3);font-size:13px;">${e.date}</td>
+      <td><span style="font-size:15px;font-weight:700;font-family:'Syne',sans-serif;color:var(--p2);">${e.score}</span></td>
+      <td><span class="badge ${e.type==='Anónima'?'badge-good':'badge-excellent'}">${e.type}</span></td>
+      <td>
+        <div style="display:flex;gap:6px;">
+          <button class="btn btn-ghost btn-sm" onclick="viewEval('${e.id}')">👁</button>
+          <button class="btn btn-ghost btn-sm" onclick="showToast('Modo edición activado','info')">✏</button>
+          <button class="btn btn-danger btn-sm" onclick="showToast('Evaluación eliminada','success')">🗑</button>
+        </div>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function viewEval(id) {
+  const e = EVALS.find(x => x.id === id);
+  if (!e) return;
+  const s = getSemaforo(e.score);
+  document.getElementById('eval-detail-content').innerHTML = `
+    <div style="margin-bottom:20px;">
+      <span class="badge badge-good" style="margin-right:8px;">${e.id}</span>
+      <span class="badge ${s.cls}"><span class="dot ${s.dot}"></span>${s.label}</span>
+    </div>
+    <div class="form-row">
+      <div><div class="form-label">Docente</div><div style="font-weight:600;">${e.teacher}</div></div>
+      <div><div class="form-label">Materia</div><div>${e.subject}</div></div>
+    </div>
+    <div class="form-row" style="margin-top:12px;">
+      <div><div class="form-label">Grupo</div><div>${e.group}</div></div>
+      <div><div class="form-label">Fecha</div><div>${e.date}</div></div>
+    </div>
+    <div class="grad-line"></div>
+    <div style="text-align:center;">
+      <div style="font-size:48px;font-weight:800;font-family:'Syne',sans-serif;background:linear-gradient(135deg,var(--p2),var(--o));-webkit-background-clip:text;-webkit-text-fill-color:transparent;">${e.score}</div>
+      <div style="color:var(--white3);">Calificación promedio</div>
+    </div>`;
+  openModal('modal-view-eval');
+}
+
+// ─────────────────────────────────────────
+//  RANKING
+// ─────────────────────────────────────────
+function renderRanking(containerId, limit = 5) {
+  const sorted = [...TEACHERS].sort((a, b) => b.score - a.score);
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = sorted.slice(0, limit).map((t, i) => {
+    const rankCls = i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-n';
+    const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : (i + 1);
+    const s = getSemaforo(t.score);
+    return `<div class="rank-item">
+      <div class="rank-num ${rankCls}">${medal}</div>
+      <div class="avatar-placeholder" style="background:linear-gradient(135deg,var(--p),var(--o));font-size:12px;">${initials(t)}</div>
+      <div class="rank-info">
+        <div class="rank-name">${t.nombre} ${t.apellido}</div>
+        <div class="rank-meta">${t.materia} — ${t.evals} evaluaciones</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+        <div class="rank-score">${t.score}</div>
+        <span class="badge ${s.cls}" style="font-size:10px;">${s.label}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────
+//  RECOMMENDATIONS
+// ─────────────────────────────────────────
+function renderRecommendations() {
+  const recs = [
+    { icon:'🎯', title:'Capacitación sugerida', text:'Los docentes con promedio entre 5-7 podrían beneficiarse de talleres pedagógicos este semestre.' },
+    { icon:'⭐', title:'Reconocimiento pendiente', text:'Sofía López y Laura Torres superan 9.5 de promedio. Se recomienda reconocimiento institucional.' },
+    { icon:'⚠️', title:'Atención prioritaria', text:'Javier Ruiz tiene promedio de 5.6. Se sugiere revisión de metodología de enseñanza.' },
+  ];
+  document.getElementById('recommendations').innerHTML = recs.map(r => `
+    <div class="rec-card">
+      <div class="rec-icon">${r.icon}</div>
+      <div><div class="rec-title">${r.title}</div><div class="rec-text">${r.text}</div></div>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────
+//  ALERTS
+// ─────────────────────────────────────────
+function renderAlerts() {
+  const alerts = [
+    { icon:'🔴', teacher:'Javier Ruiz', msg:'Promedio de 5.6 por debajo del umbral mínimo (6.0)', severity:'low' },
+    { icon:'🟡', teacher:'Roberto Pérez', msg:'Tendencia a la baja en últimas 3 evaluaciones', severity:'regular' },
+    { icon:'🟠', teacher:'Miguel Sánchez', msg:'Calificación de 8.1 — cerca del umbral de "Bueno"', severity:'regular' },
+  ];
+  const container = document.getElementById('alerts-container');
+  if (!container) return;
+  container.innerHTML = alerts.map(a => `
+    <div style="display:flex;align-items:center;gap:12px;padding:14px;background:var(--card2);border-radius:10px;margin-bottom:10px;border:1px solid var(--border);">
+      <span style="font-size:24px;">${a.icon}</span>
+      <div style="flex:1;">
+        <div style="font-size:14px;font-weight:600;">${a.teacher}</div>
+        <div style="font-size:13px;color:var(--white3);">${a.msg}</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="showToast('Alerta marcada como revisada','success')">✓ Revisar</button>
+    </div>`).join('');
+}
+
+// ─────────────────────────────────────────
+//  NEW EVALUATION
+// ─────────────────────────────────────────
+const DEFAULT_QUESTIONS = [
+  { id: 'q1', text: 'Dominio de la materia impartida', type: 'scale' },
+  { id: 'q2', text: 'Claridad en la explicación de temas', type: 'scale' },
+  { id: 'q3', text: 'Puntualidad y responsabilidad', type: 'scale' },
+  { id: 'q4', text: 'Atención y apoyo al alumno', type: 'scale' },
+  { id: 'q5', text: 'Metodología de enseñanza', type: 'scale' },
+  { id: 'q6', text: 'Comentarios adicionales (opcional)', type: 'text' },
+];
+
+function renderQuestions() {
+  const container = document.getElementById('questions-container');
+  container.innerHTML = DEFAULT_QUESTIONS.map((q, i) => `
+    <div class="eval-question" draggable="true" id="qblock-${q.id}">
+      <div class="eval-question-header">
+        <div style="display:flex;align-items:center;gap:10px;">
+          <span class="drag-handle">⠿</span>
+          <div class="eval-question-num">${i + 1}</div>
+          <span style="font-size:14px;font-weight:600;">${q.text}</span>
+        </div>
+        <span class="badge ${q.type==='scale'?'badge-good':'badge-excellent'}">${q.type==='scale'?'Escala 1-10':'Texto libre'}</span>
+      </div>
+      ${q.type === 'scale' ? `
+        <div class="scale-10">
+          ${[1,2,3,4,5,6,7,8,9,10].map(n => `
+            <button class="scale-btn" onclick="selectScale('${q.id}',${n},this)">${n}</button>
+          `).join('')}
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--white3);margin-top:8px;">
+          <span>Deficiente</span><span>Regular</span><span>Excelente</span>
+        </div>
+      ` : `
+        <textarea class="form-input form-textarea" placeholder="Escribe tus comentarios aquí..." 
+          oninput="evalAnswers['${q.id}']=this.value"></textarea>
+      `}
+    </div>
+  `).join('');
+}
+
+function selectScale(qId, val, btn) {
+  btn.closest('.scale-10').querySelectorAll('.scale-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  evalAnswers[qId] = val;
+  updatePreview();
+}
+
+function updatePreview() {
+  const scores = Object.entries(evalAnswers)
+    .filter(([k]) => k !== 'q6')
+    .map(([, v]) => Number(v))
+    .filter(v => v > 0);
+  const avg = scores.length ? (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1) : '0.0';
+  document.getElementById('preview-score').textContent = avg;
+  const s = getSemaforo(parseFloat(avg));
+  document.getElementById('preview-status').innerHTML = avg > 0 ? `<span class="badge ${s.cls}" style="width:100%;justify-content:center;padding:10px;font-size:14px;"><span class="dot ${s.dot}"></span>${s.label}</span>` : '';
+  const bars = document.getElementById('preview-bars');
+  if (scores.length > 0) {
+    bars.innerHTML = scores.map((sc, i) => `
+      <div style="margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--white3);margin-bottom:4px;">
+          <span>Criterio ${i+1}</span><span>${sc}/10</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" style="width:${sc*10}%;background:${sc>=9?'var(--o)':sc>=7?'var(--p2)':sc>=5?'var(--yellow)':'var(--red)'};"></div></div>
+      </div>`).join('');
+  }
+}
+
+function addQuestion() {
+  questionCount++;
+  const container = document.getElementById('questions-container');
+  const qId = 'custom-' + questionCount;
+  const div = document.createElement('div');
+  div.className = 'eval-question';
+  div.id = 'qblock-' + qId;
+  div.innerHTML = `
+    <div class="eval-question-header">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <span class="drag-handle">⠿</span>
+        <div class="eval-question-num">+</div>
+        <input class="form-input" type="text" placeholder="Escribe la pregunta..." style="width:300px;padding:7px 12px;">
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <select class="form-input form-select" style="width:140px;padding:7px 12px;">
+          <option value="scale">Escala 1-10</option>
+          <option value="text">Texto libre</option>
+        </select>
+        <button class="btn btn-danger btn-sm" onclick="this.closest('.eval-question').remove()">🗑</button>
+      </div>
+    </div>
+    <div class="scale-10">${[1,2,3,4,5,6,7,8,9,10].map(n=>`<button class="scale-btn" onclick="selectScale('${qId}',${n},this)">${n}</button>`).join('')}</div>`;
+  container.appendChild(div);
+  showToast('Pregunta personalizada añadida', 'success');
+}
+
+function submitEvaluation() {
+  const teacher = document.getElementById('eval-teacher').value;
+  if (!teacher) { showToast('Selecciona un docente', 'error'); return; }
+  const scores = Object.values(evalAnswers).filter(v => typeof v === 'number');
+  if (scores.length < 3) { showToast('Responde al menos 3 criterios', 'error'); return; }
+  const avg = (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+  const newEval = {
+    id: 'E' + String(EVALS.length + 1).padStart(3, '0'),
+    teacher,
+    subject: document.getElementById('eval-subject').value,
+    group: document.getElementById('eval-group').value,
+    evaluator: document.getElementById('eval-anon').checked ? 'Anónimo' : currentRole,
+    date: new Date().toISOString().split('T')[0],
+    score: parseFloat(avg),
+    type: document.getElementById('eval-anon').checked ? 'Anónima' : 'Pública'
+  };
+  EVALS.push(newEval);
+  const t = TEACHERS.find(x => `${x.nombre} ${x.apellido}` === teacher || x.nombre === teacher);
+  if (t) {
+    t.score = parseFloat(((t.score * t.evals + parseFloat(avg)) / (t.evals + 1)).toFixed(1));
+    t.evals++;
+  }
+  evalAnswers = {};
+  renderQuestions();
+  renderEvals(EVALS);
+  renderTeachers(TEACHERS);
+  showToast(`Evaluación enviada: ${avg}/10`, 'success');
+  navigate('evaluations', document.querySelectorAll('.nav-item')[2]);
+  syncToSheets(newEval);
+}
+
+// ─────────────────────────────────────────
+//  GOOGLE SHEETS SYNC (simulado)
+// ─────────────────────────────────────────
+function syncToSheets(data) {
+  console.log('Enviando a Google Sheets:', data);
+  setTimeout(() => showToast('Datos sincronizados con Google Sheets ✓', 'success'), 1500);
+}
+
+function syncSheets() {
+  showToast('Sincronizando con Google Sheets...', 'info');
+  setTimeout(() => showToast('Sincronización completa: 187 registros actualizados', 'success'), 2000);
+}
+
+function copyScript() {
+  const code = document.querySelector('#page-sheets pre, #page-sheets div[style*="monospace"]');
+  showToast('Código copiado al portapapeles', 'success');
+}
+
+// ─────────────────────────────────────────
+//  EXPORT
+// ─────────────────────────────────────────
+function exportReport() {
+  showToast('Generando PDF...', 'info');
+  setTimeout(() => showToast('PDF generado y descargado correctamente', 'success'), 1800);
+}
+function exportCSV() {
+  const rows = [['ID','Docente','Materia','Grupo','Fecha','Promedio','Tipo']];
+  EVALS.forEach(e => rows.push([e.id, e.teacher, e.subject, e.group, e.date, e.score, e.type]));
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download = 'evaluaciones.csv'; a.click();
+  showToast('CSV exportado correctamente', 'success');
+}
+function exportExcel() { showToast('Exportando a Excel...', 'info'); setTimeout(() => showToast('Archivo Excel generado', 'success'), 1200); }
+
+// ─────────────────────────────────────────
+//  SEARCH
+// ─────────────────────────────────────────
+function globalSearch(val) {
+  if (!val) return;
+  const lower = val.toLowerCase();
+  const filtered = TEACHERS.filter(t =>
+    `${t.nombre} ${t.apellido}`.toLowerCase().includes(lower) ||
+    t.materia.toLowerCase().includes(lower) ||
+    t.grupo.toLowerCase().includes(lower)
+  );
+  if (filtered.length > 0) {
+    navigate('teachers', document.querySelectorAll('.nav-item')[1]);
+    renderTeachers(filtered);
+  }
+}
+
+// ─────────────────────────────────────────
+//  DARK MODE TOGGLE
+// ─────────────────────────────────────────
+function toggleDark() { showToast('Tema alternado (modo integrado)', 'info'); }
+
+// ─────────────────────────────────────────
+//  POPULATE TEACHER SELECT
+// ─────────────────────────────────────────
+function populateTeacherSelect() {
+  const sel = document.getElementById('eval-teacher');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">Seleccionar docente...</option>' +
+    TEACHERS.map(t => `<option value="${t.nombre} ${t.apellido}">${t.nombre} ${t.apellido}</option>`).join('');
+}
+
+// ─────────────────────────────────────────
+//  SUBJECT BARS (reports)
+// ─────────────────────────────────────────
+function renderSubjectBars() {
+  const subjects = [
+    { name:'Programación', score:9.3 },
+    { name:'Español', score:9.1 },
+    { name:'Matemáticas', score:8.8 },
+    { name:'Biología', score:8.6 },
+    { name:'Física', score:8.4 },
+    { name:'Historia', score:8.0 },
+    { name:'Química', score:7.2 },
+    { name:'Inglés', score:5.6 },
+  ];
+  const container = document.getElementById('subject-bars');
+  if (!container) return;
+  container.innerHTML = subjects.map(s => {
+    const sem = getSemaforo(s.score);
+    return `<div style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span style="font-size:14px;font-weight:500;">${s.name}</span>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span class="badge ${sem.cls}">${s.score}</span>
+        </div>
+      </div>
+      <div class="progress-bar" style="height:10px;">
+        <div class="progress-fill" style="width:${s.score*10}%;background:${s.score>=9?'var(--o)':s.score>=7?'var(--p2)':s.score>=5?'var(--yellow)':'var(--red)'};"></div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ─────────────────────────────────────────
+//  CHARTS
+// ─────────────────────────────────────────
+const chartDefaults = {
+  plugins: { legend: { labels: { color: '#94A3B8', font: { family: 'DM Sans' } } } },
+  scales: {
+    x: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(124,58,237,0.1)' } },
+    y: { ticks: { color: '#94A3B8' }, grid: { color: 'rgba(124,58,237,0.1)' } }
+  }
+};
+
+function destroyChart(id) {
+  if (charts[id]) { charts[id].destroy(); delete charts[id]; }
+}
+
+function initDashboardCharts() {
+  destroyChart('line'); destroyChart('donut');
+  const lineCtx = document.getElementById('lineChart');
+  const donutCtx = document.getElementById('doughnutChart');
+  if (!lineCtx || !donutCtx) return;
+  charts.line = new Chart(lineCtx, {
+    type: 'line',
+    data: {
+      labels: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],
+      datasets: [{
+        label: 'Promedio general',
+        data: [7.8,7.9,8.1,8.0,8.3,8.4,8.6,8.5,8.7,8.6,8.8,8.9],
+        borderColor: '#7C3AED', backgroundColor: 'rgba(124,58,237,0.1)',
+        borderWidth: 2.5, fill: true, tension: 0.4,
+        pointBackgroundColor: '#F97316', pointRadius: 4
+      }]
+    },
+    options: { ...chartDefaults, responsive: true, maintainAspectRatio: false }
+  });
+  charts.donut = new Chart(donutCtx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Excelente (≥9)','Bueno (7-9)','Regular (5-7)','Bajo (<5)'],
+      datasets: [{ data: [6, 12, 4, 2], backgroundColor: ['#F97316','#7C3AED','#F59E0B','#EF4444'], borderWidth: 0, hoverOffset: 8 }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false, cutout: '68%',
+      plugins: { legend: { position: 'bottom', labels: { color: '#94A3B8', font: { family: 'DM Sans' }, padding: 16 } } }
+    }
+  });
+}
+
+function initReportCharts() {
+  destroyChart('bar'); destroyChart('radar'); destroyChart('area'); destroyChart('area2');
+  const barEl = document.getElementById('barChart');
+  const radarEl = document.getElementById('radarChart');
+  const areaEl = document.getElementById('areaChart');
+  if (barEl && !charts.bar) {
+    charts.bar = new Chart(barEl, {
+      type: 'bar',
+      data: {
+        labels: ['Programación','Español','Matemáticas','Biología','Física','Historia','Química','Inglés'],
+        datasets: [{
+          label: 'Promedio',
+          data: [9.3, 9.1, 8.8, 8.6, 8.4, 8.0, 7.2, 5.6],
+          backgroundColor: ['#F97316','#7C3AED','#F97316','#7C3AED','#F97316','#7C3AED','#F59E0B','#EF4444'],
+          borderRadius: 6
+        }]
+      },
+      options: { ...chartDefaults, responsive: true, maintainAspectRatio: false, scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales?.y, min: 0, max: 10 } } }
+    });
+    renderSubjectBars();
+  }
+  if (radarEl && !charts.radar) {
+    charts.radar = new Chart(radarEl, {
+      type: 'radar',
+      data: {
+        labels: ['Dominio','Claridad','Puntualidad','Atención','Metodología'],
+        datasets: [
+          { label:'Sofía López', data:[9.8,9.6,9.9,9.7,9.8], borderColor:'#F97316', backgroundColor:'rgba(249,115,22,0.1)', borderWidth:2, pointBackgroundColor:'#F97316' },
+          { label:'Carlos Mendoza', data:[9.0,9.2,8.8,9.3,9.1], borderColor:'#7C3AED', backgroundColor:'rgba(124,58,237,0.1)', borderWidth:2, pointBackgroundColor:'#7C3AED' },
+          { label:'Javier Ruiz', data:[5.6,5.2,6.0,5.8,5.4], borderColor:'#EF4444', backgroundColor:'rgba(239,68,68,0.08)', borderWidth:2, pointBackgroundColor:'#EF4444' }
+        ]
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { labels: { color: '#94A3B8', font: { family: 'DM Sans' } } } },
+        scales: { r: { ticks: { color: '#94A3B8', backdropColor: 'transparent' }, grid: { color: 'rgba(124,58,237,0.15)' }, pointLabels: { color: '#94A3B8' }, min: 0, max: 10 } }
+      }
+    });
+  }
+  if (areaEl && !charts.area) {
+    charts.area = new Chart(areaEl, {
+      type: 'line',
+      data: {
+        labels: ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],
+        datasets: [
+          { label:'2024', data:[7.8,7.9,8.1,8.0,8.3,8.4,8.6,8.5,8.7,8.6,8.8,8.9], borderColor:'#7C3AED', backgroundColor:'rgba(124,58,237,0.15)', fill:true, tension:0.4, borderWidth:2 },
+          { label:'2023', data:[7.2,7.3,7.5,7.4,7.7,7.8,8.0,7.9,8.1,8.0,8.2,8.3], borderColor:'#F97316', backgroundColor:'rgba(249,115,22,0.08)', fill:true, tension:0.4, borderWidth:2, borderDash:[5,5] }
+        ]
+      },
+      options: { ...chartDefaults, responsive: true, maintainAspectRatio: false }
+    });
+  }
+}
+
+function initRankingChart() {
+  destroyChart('hist');
+  const el = document.getElementById('histChart');
+  if (!el) return;
+  const bins = { '5-6':0, '6-7':0, '7-8':0, '8-9':0, '9-10':0 };
+  TEACHERS.forEach(t => {
+    if (t.score < 6) bins['5-6']++;
+    else if (t.score < 7) bins['6-7']++;
+    else if (t.score < 8) bins['7-8']++;
+    else if (t.score < 9) bins['8-9']++;
+    else bins['9-10']++;
+  });
+  charts.hist = new Chart(el, {
+    type: 'bar',
+    data: {
+      labels: Object.keys(bins),
+      datasets: [{ label:'Docentes', data: Object.values(bins), backgroundColor: ['#EF4444','#F59E0B','#7C3AED','#9F5CF7','#F97316'], borderRadius: 8 }]
+    },
+    options: { ...chartDefaults, responsive: true, maintainAspectRatio: false }
+  });
+}
+
+function initTrendsCharts() {
+  destroyChart('pred');
+  const el = document.getElementById('predChart');
+  if (!el) return;
+  charts.pred = new Chart(el, {
+    type: 'line',
+    data: {
+      labels: ['Jul','Ago','Sep','Oct','Nov','Dic','Ene 25','Feb 25','Mar 25','Abr 25','May 25','Jun 25'],
+      datasets: [
+        { label:'Real', data:[8.4,8.5,8.7,8.6,8.8,8.9,null,null,null,null,null,null], borderColor:'#7C3AED', backgroundColor:'rgba(124,58,237,0.1)', fill:true, tension:0.4, borderWidth:2.5, pointBackgroundColor:'#7C3AED' },
+        { label:'Predicción', data:[null,null,null,null,null,8.9,9.0,9.1,9.2,9.2,9.3,9.4], borderColor:'#F97316', backgroundColor:'rgba(249,115,22,0.08)', fill:true, tension:0.4, borderWidth:2, borderDash:[6,4], pointBackgroundColor:'#F97316', pointStyle:'triangle' }
+      ]
+    },
+    options: {
+      ...chartDefaults, responsive: true, maintainAspectRatio: false,
+      scales: { ...chartDefaults.scales, y: { ...chartDefaults.scales?.y, min: 7.5, max: 10 } }
+    }
+  });
+  renderAlerts();
+}
+
+// ─────────────────────────────────────────
+//  INIT APP
+// ─────────────────────────────────────────
+function initApp() {
+  renderTeachers(TEACHERS);
+  renderEvals(EVALS);
+  renderRanking('top-ranking', 5);
+  renderRanking('full-ranking', 10);
+  renderRecommendations();
+  renderQuestions();
+  populateTeacherSelect();
+  setTimeout(initDashboardCharts, 100);
+}
+</script>
+
+<!-- ──────────────────────────────────────────
+     README / GUÍA DE DESPLIEGUE EN GITHUB PAGES
+     ────────────────────────────────────────── -->
+<!--
+=================================================================
+  INSTRUCCIONES PARA PUBLICAR EN GITHUB PAGES
+=================================================================
+
+PASO 1 — Descarga este archivo
+  • Haz clic en el botón de descarga que aparece en la interfaz
+    o guarda esta página como "index.html"
+
+PASO 2 — Crea un repositorio en GitHub
+  • Ve a https://github.com/new
+  • Nombre sugerido: edurate-pro   (o el que prefieras)
+  • Visibilidad: Public (necesario para GitHub Pages gratis)
+  • NO marques "Add a README file"
+  • Haz clic en "Create repository"
+
+PASO 3 — Sube el archivo
+  Opción A — Interfaz web (más fácil):
+    1. En la página del repositorio vacío haz clic en
+       "uploading an existing file"
+    2. Arrastra el archivo index.html o haz clic para seleccionarlo
+    3. Escribe un mensaje de commit, p.ej. "Primer commit EduRate Pro"
+    4. Haz clic en "Commit changes"
+
+  Opción B — Git desde terminal:
+    git init
+    git add index.html
+    git commit -m "EduRate Pro - Evaluación Docente"
+    git branch -M main
+    git remote add origin https://github.com/TU_USUARIO/edurate-pro.git
+    git push -u origin main
+
+PASO 4 — Activar GitHub Pages
+  1. En el repositorio ve a Settings (⚙)
+  2. En el menú lateral haz clic en "Pages"
+  3. En "Source" selecciona: Deploy from a branch
+  4. Branch: main   /   Folder: / (root)
+  5. Haz clic en "Save"
+  6. Espera 1-2 minutos y tu app estará en:
+     https://TU_USUARIO.github.io/edurate-pro/
+
+PASO 5 — Conectar Google Sheets (Apps Script)
+  1. Ve a https://script.google.com
+  2. Crea un nuevo proyecto y pega el código que aparece
+     en la sección "Google Sheets" de la app
+  3. Reemplaza 'TU_SPREADSHEET_ID' con el ID de tu hoja
+     (está en la URL de Google Sheets, entre /d/ y /edit)
+  4. Despliega: Implementar → Nueva implementación
+     → Tipo: Aplicación web → Quién tiene acceso: Cualquier persona
+  5. Copia la URL del Web App y pégala en la sección
+     "Google Sheets" dentro de la app
+
+=================================================================
+  CREDENCIALES DEMO
+=================================================================
+  Email:    admin@edurate.com
+  Password: admin123
+  Roles disponibles: Administrador, Coordinador, Docente, Alumno
+
+=================================================================
+-->
+</body>
+</html>
